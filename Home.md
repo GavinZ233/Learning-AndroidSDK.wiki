@@ -535,7 +535,6 @@ Android Logcat工具其实就是利用了ADB来获取的信息
 非老项目，一般会选择Unity内部的工具
 
 
-
 以下是Developers提供的教程          
 [探索 Android Studio](https://developer.android.google.cn/studio/intro?hl=zh-cn)    
 [调试应用](https://developer.android.google.cn/studio/debug?hl=zh-cn)         
@@ -545,11 +544,11 @@ Android Logcat工具其实就是利用了ADB来获取的信息
 # 2. Java快速入门
 **此处记录会较潦草，仅记录与C#的差异**
 
-## 1.准备阶段           
-### 1.1. 环境
+## 2.1 准备阶段           
+### 1. 环境
 JDK与环境变量在Lua的环境准备已经做过，略
 
-### 1.2. IDE安装
+### 2. IDE安装
 在学校用的是Eclipse，此处使用IDEA   
 [IDEA Community Edition](https://www.jetbrains.com/idea/download/download-thanks.html?platform=windows&code=IIC)
 
@@ -561,7 +560,7 @@ IDEA可以装插件,`File`==>`Settings`==>`Plugins`
 设置文件编码`File`==>`Settings`==>`Editor`==>`Code Style`==>`File Encodings`上下两个都选UTF-8
 
 
-## 2. 语法
+## 2.2 语法
 
 ### 1. 注释
 
@@ -1137,9 +1136,192 @@ lambda可以修改类成员变量的值
 
 # 3. Unity与Android交互         
 
+## 3.1 Android相关介绍
+
+1. Android SDK   
+提供了用于开发Android应用程序的各种API和工具    
+2. 编程语言      
+使用Java或者Kotlin语言进行开发，他们提供了丰富的库和API 
+3. XML配置文件   
+Android应用程序使用XML来定义UI布局、样式和资源信息等    
+### 1. Android四大件 
+Android应用程序由四种组件组成： 
+1. Activity(活动)    
+主要用于实现用户界面，代表一个屏幕或窗口，包含了各种UI组件，按钮，文本，输入框等等
+2. Service(服务)        
+是一种可以在后台执行长时间运行操作的组件，没有用户界面，一般用于处理和交互无关的逻辑。          
+比如：上传、下载、音乐播放等
+
+3. Broadcast Receiver(广播接收器)       
+主要用于接受系统或者其他应用程序发出的广播消息。
+消息可以来自系统事件（比如网络连接变化、设备启动等），也可以来自其它应用程序
+4. Content Provider(内容提供程序)       
+用于管理应用程序数据，可以让其它应用程序或系统访问本应用中的数据，也可以让本应用访问其它应用或系统的数据。      
+比如用于存储应用程序数据，图片、音频、视频等
+
+我们接触的大部分都是Activity，类似在Unity中的UI模块，需要后台逻辑时，会使用另外三种组件
+
+### 2. AndroidManifest.xml文件的作用
+
+它是Android应用程序的应用清单文件       
+每个应用程序都必须包含一个，并且文件名必须是AndroidManifest.xml         
+该文件中包含了应用程序的配置信息，Android系统会根据该配置来运行应用程序
+
+该文件中包含的重要信息有：
+1. 应用程序包含的`四大组件`的内容（Activity,Service,Broadcast Receiver, Content Provider）
+2. 应用程序的`权限`（存储权限、互联网访问权限等等）
+3. 应用程序`元数据`（程序名称、版本号、图标、包名等等）
+4. 应用程序`启动信息`（默认启动哪一个Activity）
+
+常用标签作用：
+|标签|作用|
+|--|--|
+| manifest|主要包含包名、版本号等等|    
+| uses | permission：应用程序权限|
+| application|应用程序各组件包含在其中，还可以配置一些图标、文本、样式等等信息|
+| activity|Activity组件的具体信息|
+| meta-data|为Activity提供元数据，可以通过API获取该数据|
+|intent-filter|为组件声明意图(intent),其中还包含action(意图类型)和category(意图类别)两个子标签|
+
+
+### 3. jar与aar
+1. jar包包含Android项目中的脚本文件和清单文件，不包含资源文件，jar包导入其他工程后，可以引用源码，Eclipse打包一般是jar包        
+2. aar包是AndroidStudio下打包Android工程中的src(脚本文件),res(资源文件)，lib（库文件）生成的打包文件
+
+
+## 3.2 准备Android工程         
+此安卓工程只是提供逻辑，并不是完整的项目，需要删除多余的资源
+
+### 1. Unity创建工程设置好安卓包            
+并记录安卓包名    
+### 2. AndroidStudio创建工程        
+选择`Empty Views Activity`
+包名输入Unity工程设置的包名，语言选择Java，Minimum SDK选择与Unity中一致的版本
+### 3. 删除安卓项目多余的内容       
+项目切换成`Android`，删除`java`中带有`(test)(androidtest)`的java包，`res`是安卓项目自己的资源，也要删去无用的
+
+### 4. 修改`build.gradle`           
+项目切换成`Project`，从`app`打开`build.gradle`。        
+`id("com.android.application")`改成`id("com.android.library")`,         
+删除`applicationID`，如果同步报错，就按提示删除`versionCode`和`versionName`。        
+点右上角`Sync Now`同步
+
+### 5. 导入classes.jar
+路径：Unity安装目录\Data\PlaybackEngines\AndroidPlayer\Variations\mono(il2cpp)\Release\Classes
+
+1. 将包拷贝到AndroidStudio中的app\libs下
+
+2. 导入后 选择包 右键点击 Add As Library
+
+### 6. 导入UnityPlayerActivity
+2019版本以上需要本步骤          
+路径：Unity安装目录/Data/PlaybackEngines/AndroidPlayer/Source/com/unity3d
+将路径下的文件夹拷贝到AndroidStudio中的 app/src/main/java/com中
+
+### 7. 修改文件设置
+1. MainActivity         
+继承换成`UnityPlayerActivity`           
+注释onCreate函数中的setContentView代码
+2. 修改AndroidManifest          
+在`manifest`最后添加`package="com.xx.xx"`具体的包名     
+删除`<application>`中的信息，
+在`intent-filter`下方添加`<meta-data android:name="unityplayer.UnityActivity" android:value="true"/>`      
+
+
+3. `Build`==>`Make Module`              
+可能出现报错`Recommended action: Update this project to use a newer compileSdk of at least 33, for example 34.`，根据提示修改complieSDk和targetSDK即可(Android的版本兼容问题真的太麻烦了)               
+构建成功后，`Project`==>`app`==>`build`==>`outputs`==>`aar`下有一个aar包
+
+### 8. 导入到Unity
+1. 上一步的aar包导入到Unity`Plugins`==>`Android`
+2. 将Android项目中的`AndroidManifest.xml`copy到Unity`Plugins`==>`Android`
+
+## 3.3 Unity调用安卓    
+
+### 1.C#调用AndroidJavaClass
+
+        //初始化交互类
+        using (AndroidJavaClass ajc = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+        {
+                //获取Activity对象,此时获取的是MainActivity类对象
+                using(AndroidJavaObject ajo=ajc.GetStatic<AndroidJavaObject>("currentActivity"))
+                {
+                        //成员变量
+                        int i = ajo.Get<int>("testI");
+                        ajo.Set<int>("testI", 11);
+                        i = ajo.Get<int>("testI");
+                        //静态变量
+                        int staticI = ajo.GetStatic<int>("testStaticI");
+                        ajo.SetStatic<int>("testStaticI", 11);
+                        staticI = ajo.GetStatic<int>("testStaticI");
+                        //成员方法
+                        string funStr =ajo.Call<string>("TestFun");
+                        //静态方法
+                        string staticStr = ajo.CallStatic<string>("TestStaticFun");
+                }
+        }
+
+### 2. 打包项目
+ 
+1. 设置密钥     
+2. aar包删除多余内容      
+压缩工具打开aar，删除libs下的classes.jar，Unity自带，不删除会报错  
+以下无报错时不需要操作:             
+aar下的的`classes.jar`打开，进入到自己的包中找到项目名称的文件夹内有`MainActivity.class`，为避免报错可以删去。（目前没发现报错）        
+该路径下可能还有文件`BuildConfig.class`，报错也需要删去
+
+
+## 3.4 安卓调用Unity
+
+
+### 注意：         
+想要被Android端调用的Unity函数  
+1.需要写在`继承MonoBehaviour`的脚本中     
+2.需要挂载在场景中处于`激活状态`的GameObject上
+
+猜测：应该是使用UnityPlayer通过Find找到目标GameObject，拿到第一个脚本反射操作该脚本的目标方法
+### 交互方法    
+
+UnityPlayer.UnitySendMessage("GameObject名称", "函数名", "参数信息")
+> 注意：该API中的参数只能是String类型或者为null
+
+
+## 3.5 Unity嵌入Android
+
+### 1. 创建Activity
+
+`File`==>`New`==>`Activity`==>`Empty Views Activity`            
+设置Activity类名，此项目不是完整的安卓项目，不需要设置`Launcher Activity`               
+
+到`res`==>`layout`==>`activity_android`，或者通过创建的Activity类中的`setContentView`内容`activity_android`Ctrl点击也可以进入，打开UI编辑页面。
+
+拖拽一个按钮和文本，并拖动两个组件的对齐                    
+
+在`MainActivity`声明方法，调用新Activity                
+
+    public void OpenActivity(){
+        Intent intent=new Intent(this,AndroidActivity.class);
+        startActivity(intent);
+    }
+
+### 2. 嵌入Unity
+
+导出aar包，Unity通过`currentActivity`调用刚才的方法     
+
+Unity逻辑写完后，**导出**项目,到AndroidStudio中打包项目
 
 
 
+报错情况：      
+1. [opens java.io报错解法](https://blog.csdn.net/crasowas/article/details/130002017)       
+2. `Android resource linking failed`，指向新建的activity资源连接失败            
+ 构建aar包的项目根目录==>`build.gradle.kts`==>`dependencies`==>`implementation("androidx.constraintlayout:constraintlayout:2.1.4")`
+ 复制到构建项目==>`unityLibrary`==>`build.gradle`==>`dependencies`
+1. `This project uses AndroidX dependencies`    
+ 构建项目根目录==>`gradle.properties`在org下面添加`android.useAndroidX=true`
 
+>版本兼容太难搞了，暂时放弃     
 
+## 3.6 接入SDK     
 
+### 
